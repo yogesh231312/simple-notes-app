@@ -10,13 +10,19 @@ function App() {
   // Backend se notes lana
   const getNotes = async () => {
     try {
-      const response = await axios.get(
-        `${API_URL}/api/notes`
-      );
+      const response = await axios.get(`${API_URL}/api/notes`);
 
-      setNotes(response.data);
+      // 🔍 FIX 1: Safe Array Check
+      if (Array.isArray(response.data)) {
+        setNotes(response.data);
+      } else if (response.data.notes && Array.isArray(response.data.notes)) {
+        setNotes(response.data.notes);
+      } else {
+        setNotes([]);
+      }
     } catch (error) {
       console.log("Error fetching notes:", error);
+      setNotes([]); // Error aane par fallback empty array
     }
   };
 
@@ -30,14 +36,13 @@ function App() {
     if (note.trim() === "") return;
 
     try {
-      const response = await axios.post(
-        `${API_URL}/api/notes`,
-        {
-          text: note,
-        }
-      );
+      const response = await axios.post(`${API_URL}/api/notes`, {
+        text: note,
+      });
 
-      setNotes([...notes, response.data]);
+      // Handle both direct object return or wrapped return
+      const newNote = response.data.note || response.data;
+      setNotes((prevNotes) => [...prevNotes, newNote]);
       setNote("");
     } catch (error) {
       console.log("Error adding note:", error);
@@ -47,13 +52,9 @@ function App() {
   // Note delete karna
   const deleteNote = async (id) => {
     try {
-      await axios.delete(
-        `${API_URL}/api/notes/${id}`
-      );
+      await axios.delete(`${API_URL}/api/notes/${id}`);
 
-      setNotes(
-        notes.filter((item) => item._id !== id)
-      );
+      setNotes((prevNotes) => prevNotes.filter((item) => item._id !== id));
     } catch (error) {
       console.log("Error deleting note:", error);
     }
@@ -70,23 +71,21 @@ function App() {
         onChange={(e) => setNote(e.target.value)}
       />
 
-      <button onClick={addNote}>
-        Add Note
-      </button>
+      <button onClick={addNote}>Add Note</button>
 
       <h2>My Notes</h2>
 
-      {notes.map((item) => (
-        <div key={item._id}>
-          <p>{item.text}</p>
-
-          <button
-            onClick={() => deleteNote(item._id)}
-          >
-            Delete
-          </button>
-        </div>
-      ))}
+      {/* 🔍 FIX 2: Safe Optional Mapping */}
+      {Array.isArray(notes) && notes.length > 0 ? (
+        notes.map((item) => (
+          <div key={item._id}>
+            <p>{item.text}</p>
+            <button onClick={() => deleteNote(item._id)}>Delete</button>
+          </div>
+        ))
+      ) : (
+        <p>No notes found.</p>
+      )}
     </div>
   );
 }

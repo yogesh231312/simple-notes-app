@@ -1,12 +1,21 @@
+const dns = require('dns');
+dns.setServers(['8.8.8.8', '8.8.4.4']);
+
 const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
-require("dotenv").config();
+const path = require("path");
+
+// Environment variables load karein (Explicit path ke saath)
+require("dotenv").config({ path: path.join(__dirname, ".env") });
 
 const app = express();
 
 app.use(cors());
 app.use(express.json());
+
+// Check karne ke liye ki URI load ho rahi hai ya nahi
+console.log("Loaded MONGO_URI:", process.env.MONGO_URI);
 
 // MongoDB Connection
 mongoose
@@ -36,14 +45,13 @@ const Note = mongoose.model("Note", noteSchema);
 
 // Home route
 app.get("/", (req, res) => {
-  res.send("Notes App Backend is Running 🚀");
+  res.send("Notes App Backend is Running 😊");
 });
 
 // Get all notes
 app.get("/api/notes", async (req, res) => {
   try {
     const notes = await Note.find().sort({ createdAt: -1 });
-
     res.json(notes);
   } catch (error) {
     res.status(500).json({
@@ -58,7 +66,6 @@ app.post("/api/notes", async (req, res) => {
     const newNote = await Note.create({
       text: req.body.text,
     });
-
     res.status(201).json(newNote);
   } catch (error) {
     res.status(500).json({
@@ -71,7 +78,6 @@ app.post("/api/notes", async (req, res) => {
 app.delete("/api/notes/:id", async (req, res) => {
   try {
     await Note.findByIdAndDelete(req.params.id);
-
     res.json({
       message: "Note deleted successfully",
     });
